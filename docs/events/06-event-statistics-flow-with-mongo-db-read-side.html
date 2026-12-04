@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event statistics flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: technical reference for one developer following code paths
+   IDEA a transit line map: one bold route through stations, fare zones = storage boundaries
+   PICTURE the route for the chosen flow, stations = real classes, zones = Postgres / queues / MongoDB
+   COLOUR white ground, ink #101418, slate zones, MongoDB zone as a deep ink field, yellow #ffd84a only on the final write
+   TYPE Manrope 800 for titles, Manrope for text, JetBrains Mono for class names and paths
+   LAYOUT flow picker under the title; route left with a sticky summary right; stacks below 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e8ecf0);--mut:light-dark(#56616d,#9ba7b3);--rule:light-dark(#d9dee4,#2b333c);--trig:light-dark(#f6f7f9,#151a20);--pg:light-dark(#e3eaf3,#18222e);--q:light-dark(#eef0f3,#1a1f26);--mg:light-dark(#101418,#25303c);--mgi:#f2f4f7;--acc:#ffd84a;--accI:#101418}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+p{margin:0 0 12px}
+.lead{font-size:17px;max-width:68ch;color:var(--ink)}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px}
+code{overflow-wrap:anywhere}
+.picker{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0}
+.picker button{font:600 15px Manrope,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.picker button:hover{border-color:var(--ink)}
+.picker button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.picker button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.board{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:32px;align-items:start;margin-top:28px}
+.route{counter-reset:stop;border-radius:14px;overflow:hidden;border:1px solid var(--rule)}
+.zone{padding:14px 18px 6px}
+.zone.trig,.zone.app,.zone.bus{background:var(--trig)}
+.zone.pg,.zone.evpg,.zone.tkpg{background:var(--pg)}
+.zone.in,.zone.ob,.zone.evob,.zone.tkob{background:var(--q)}
+.zone.mg{background:var(--mg);color:var(--mgi)}
+.zone.mg .d,.zone.mg .zn{color:#b8c2cc}
+.zone+.zone{border-top:1px solid var(--rule)}
+.zn{font-weight:700;font-size:13px;color:var(--mut);margin:0 0 6px 46px}
+.stops{list-style:none;margin:0;padding:0}
+.stop{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);gap:14px;padding:8px 0 14px}
+.zone{position:relative}
+.zone::before{content:"";position:absolute;left:32px;top:0;bottom:0;width:4px;background:currentColor;opacity:.85}
+.dot{counter-increment:stop;position:relative;z-index:1;width:32px;height:32px;border-radius:50%;background:var(--bg);color:var(--ink);border:4px solid currentColor;display:grid;place-items:center;font-weight:800;font-size:13px;transition:background .25s,color .25s}
+.zone.mg .dot{background:#101418;color:#f2f4f7;border-color:#f2f4f7}
+.dot::after{content:counter(stop)}
+.stop.on .dot{background:var(--acc);color:var(--accI);border-color:var(--accI)}
+.t{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:500;font-size:14.5px;overflow-wrap:anywhere;line-height:1.35;padding-top:5px}
+.d{color:var(--mut);font-size:15px;margin:3px 0 4px}
+.f{font-size:12.5px;color:var(--mut);opacity:.9}
+.op{display:inline-block;margin:6px 0 2px;background:var(--acc);color:var(--accI);padding:6px 10px;border-radius:6px;font-family:"JetBrains Mono",monospace;font-size:13.5px;overflow-wrap:anywhere}
+aside{position:sticky;top:24px;border-top:4px solid var(--ink);padding-top:16px}
+aside h3{font-size:20px;line-height:1.2;margin:0 0 8px;font-weight:800}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:16px 0 0;font-size:15px}
+dt{color:var(--mut);white-space:nowrap}
+dd{margin:0}
+.key{background:var(--acc);color:var(--accI);border-radius:8px;padding:12px 14px;margin:14px 0 0;font-family:"JetBrains Mono",monospace;font-size:14px;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:700;color:var(--mut);font-size:13px;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--rule);padding:10px 10px 10px 0;vertical-align:top}
+td code{font-size:13px}
+.yes{font-weight:700}
+.no{font-weight:700;color:light-dark(#b3261e,#ff8a80)}
+ul.fail{margin:0;padding-left:20px}
+ul.fail li{margin:0 0 10px}
+pre{overflow-x:auto;background:var(--trig);border:1px solid var(--rule);border-radius:10px;padding:16px;margin:0;font:13.5px/1.6 "JetBrains Mono",monospace}
+.hl{background:var(--acc);color:var(--accI);border-radius:3px;padding:0 3px}
+.sep{border-top:1px solid var(--rule)}
+.small{font-size:13px;color:var(--mut)}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}aside{position:static}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.zone{padding:12px 12px 4px}.zone::before{left:26px}.zn{margin-left:44px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-size:12px}}
+@media(prefers-reduced-motion:reduce){.dot{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Event statistics flow</h1>
+    <p class="lead">Event created and Ticket sold start in other modules, with an HTTP call to Evently.Api or Evently.Ticketing.Api, and reach Attendance over RabbitMQ. From there every change takes the same route. The write commits in Postgres with its domain event saved to the outbox in the same transaction. Within about 5 seconds the outbox job hands the event to one projection, which makes a single atomic write to the event's document in MongoDB. Reads only touch MongoDB.</p>
+    <div class="picker" role="group" aria-label="Choose a flow" id="picker"></div>
+
+    <div class="board">
+      <div class="route" id="route" aria-live="polite"></div>
+      <aside id="aside"></aside>
+    </div>
+  </div>
+</header>
+
+<section class="band sep">
+  <div class="wrap">
+    <h2>Five projections, five single-document writes</h2>
+    <p class="lead">No projection loads the document. Each sends one update for <code>_id = EventId</code>, so two projections for the same event never overwrite each other. If the document doesn't exist, the update does nothing.</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Domain event</th><th>Raised in</th><th>Projection</th><th>MongoDB write</th><th>Safe to run twice</th></tr></thead>
+        <tbody id="ptable"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band sep">
+  <div class="wrap cols">
+    <div>
+      <h2>When a step fails</h2>
+      <ul class="fail">
+        <li><b>Postgres transaction fails.</b> The row and its outbox message roll back together. Nothing is projected and the stats stay consistent.</li>
+        <li><b>A projection throws</b> (for example, MongoDB is down). <code>ProcessOutboxJob</code> logs the exception, saves it in <code>outbox_messages.error</code> and still sets <code>processed_on_utc</code>. The message is <b>not retried</b>.</li>
+        <li><b>The counts recover on their own.</b> <code>TicketsSold</code> and <code>AttendeesCheckedIn</code> are recounted from Postgres, so the next ticket or check-in for that event fixes a missed update. A missed <code>$push</code> to the duplicate or invalid lists stays missing.</li>
+        <li><b>Manual re-dispatch</b> (resetting <code>processed_on_utc</code>) is guarded by <code>outbox_message_consumers</code>. If the MongoDB write succeeded but that row didn't get written, a <code>$push</code> records the ticket code twice. <code>$set</code> and the upsert are safe to repeat.</li>
+        <li><b>Events created before the move to MongoDB</b> have no document. Every later update does nothing, so their stats need a one-off backfill from the old <code>event_statistics</code> table.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Where each piece lives</h2>
+      <pre id="tree">Attendance.Application/EventStatistics/
+  EventStatistics.cs              read model, no storage attributes
+  IEventStatisticsRepository.cs   write interface: upsert, $set, $push
+  IEventStatisticsQueries.cs      read interface: GetAsync
+  Projections/                    the five domain event handlers
+  Queries/GetEventStatistics/     query + handler
+Attendance.Application/Tickets/
+  ITicketQueries.cs               CountTicketsSold, CountAttendeesCheckedIn
+Attendance.Infrastructure/
+  <span class="hl">DocumentDb/</span>
+    DocumentDbSettings.cs         database "attendance", collection "event-statistics"
+    EventStatisticsClassMap.cs    _id = EventId, GetEventStatisticsCollection()
+  Repositories/EventStatisticsRepository.cs   MongoDB
+  Queries/EventStatisticsQueries.cs           MongoDB
+  Queries/TicketQueries.cs                    Postgres (the two counts)
+  Outbox/ProcessOutboxJob.cs, IdempotentDomainEventHandler.cs
+Shared.Infrastructure/
+  InfrastructureConfiguration.cs  AddMongo(): IMongoClient, Guid serializer, tracing</pre>
+      <p class="small" style="margin-top:10px">Timings come from <code>modules.events.json</code>, <code>modules.ticketing.json</code> and <code>modules.attendance.json</code>: every inbox and outbox job runs every 5 s and takes up to 50 messages. The delays shown are worst cases with no backlog.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const A='Attendance.';
+const ZN={trig:'Trigger',app:'HTTP request',
+  evpg:'Events module · Postgres events schema',evob:'Events module · outbox, Quartz job every 5 s',
+  tkpg:'Ticketing module · Postgres ticketing schema',tkob:'Ticketing module · outbox, Quartz job every 5 s',
+  bus:'RabbitMQ · Wolverine',
+  in:'Attendance · inbox, Quartz job every 5 s',pg:'Attendance · Postgres attendance schema',ob:'Attendance · outbox, Quartz job every 5 s',mg:'MongoDB · attendance / event-statistics'};
+const EV='Events.',TK='Ticketing.';
+
+const inbox=(ie,src,consumer,handler,cmd)=>[
+  {z:'bus',t:ie,d:src},
+  {z:'in',t:consumer,d:'Saves the message to inbox_messages and returns right away.',f:A+'Infrastructure/Inbox/IntegrationEventConsumers.cs'},
+  {z:'in',t:'ProcessInboxJob → IdempotentIntegrationEventHandler',d:'Picks up the inbox row and runs each handler at most once (inbox_message_consumers).',f:A+'Infrastructure/Inbox/ProcessInboxJob.cs'},
+  {z:'in',t:handler,d:'Turns the message into '+cmd+' and sends it.',f:A+'Presentation/…/'+handler+'.cs'}
+];
+const checkin=(outcome,ev)=>[
+  {z:'app',t:'PUT attendees/check-in',d:'Endpoint CheckInAttendee builds CheckInAttendeeCommand(attendeeId from the token, ticketId).',f:A+'Presentation/Attendees/Endpoints/CheckInAttendee.cs'},
+  {z:'pg',t:'CheckInAttendeeCommandHandler',d:'Loads the attendee and the ticket, then calls attendee.CheckIn(ticket).',f:A+'Application/Attendees/Commands/CheckInAttendee/CheckInAttendeeCommandHandler.cs'},
+  {z:'pg',t:'Attendee.CheckIn → '+ev,d:outcome,f:A+'Domain/Attendees/Attendee.cs'}
+];
+const outbox=(handler,saveNote)=>[
+  {z:'pg',t:'SaveChangesAsync + InsertOutboxMessagesInterceptor',d:saveNote+' The interceptor copies the aggregate\'s domain events into outbox_messages in the same transaction.',f:'Shared.Infrastructure/Outbox/InsertOutboxMessagesInterceptor.cs'},
+  {z:'ob',t:'ProcessOutboxJob',d:'Locks unprocessed outbox_messages (FOR UPDATE), deserializes each event and gets its handlers from DomainEventHandlersFactory.',f:A+'Infrastructure/Outbox/ProcessOutboxJob.cs'},
+  {z:'ob',t:'IdempotentDomainEventHandler<T>',d:'Skips the call if outbox_message_consumers already has (message id, handler name). Otherwise runs the projection, then writes that row.',f:A+'Infrastructure/Outbox/IdempotentDomainEventHandler.cs'},
+  {z:'ob',t:handler,d:'The projection. It has no IUnitOfWork: it only talks to IEventStatisticsRepository.',f:A+'Application/EventStatistics/Projections/'+handler+'.cs'}
+];
+const count=(m,what)=>({z:'pg',t:'ITicketQueries.'+m,d:'Recounts '+what+' from the Postgres tickets table. Recounting instead of adding 1 means a missed or repeated event still ends at the right number.',f:A+'Infrastructure/Queries/TicketQueries.cs'});
+const write=(m,d,op)=>({z:'mg',t:'EventStatisticsRepository.'+m,d,op,f:A+'Infrastructure/Repositories/EventStatisticsRepository.cs'});
+
+const FLOWS=[
+ {id:'create',label:'Event created',sum:'Publishing an event (not creating the draft) creates its statistics document.',delay:'Up to ~15 s (3 Quartz jobs, 5 s each)',safe:'Yes: upsert',key:'replaceOne({ _id: EventId }, doc, { upsert: true })',
+  steps:[
+   {z:'app',t:'PUT events/{id}/publish',d:'Evently.Api, ModifyEvents permission. Sends PublishEventCommand. POST events only creates a draft: Attendance hears nothing until this call.',f:EV+'Presentation/Events/PublishEvent.cs'},
+   {z:'evpg',t:'PublishEventCommandHandler',d:'Loads the event, requires at least one ticket type, then calls event.Publish().',f:EV+'Application/Events/Commands/PublishEvent/PublishEventCommandHandler.cs'},
+   {z:'evpg',t:'Event.Publish → EventPublishedDomainEvent',d:'Draft becomes Published. SaveChangesAsync stores the status and the outbox message in one transaction.',f:EV+'Domain/Events/Event.cs'},
+   {z:'evob',t:'ProcessOutboxJob → EventPublishedDomainEventHandler',d:'Reloads the event with GetEventQuery and publishes EventPublishedIntegrationEvent through IEventBus (Wolverine IMessageBus).',f:EV+'Application/Events/DomainEventHandlers/EventPublishedDomainEventHandler.cs'},
+   ...inbox('EventPublishedIntegrationEvent','Carries the title, location, dates and ticket types. Delivered to both Attendance and Ticketing.','EventPublishedIntegrationEventConsumer','EventPublishedIntegrationEventHandler','CreateEventCommand'),
+   {z:'pg',t:'CreateEventCommandHandler',d:'Event.Create(…) raises EventCreatedDomainEvent, then eventRepository.Insert.',f:A+'Application/Events/Commands/CreateEvent/CreateEventCommandHandler.cs'},
+   ...outbox('EventCreatedDomainEventHandler','Commits the events row.'),
+   {z:'ob',t:'EventStatistics.Create(…)',d:'Builds the document from the event payload: title, location and dates, with zero counts and empty lists.',f:A+'Application/EventStatistics/EventStatistics.cs'},
+   write('UpsertAsync','Insert or replace by _id, so running it twice is harmless.','ReplaceOne · IsUpsert = true')]},
+ {id:'ticket',label:'Ticket sold',sum:'Placing an order issues tickets in Ticketing; each one raises TicketsSold in Attendance.',delay:'Up to ~20 s (4 Quartz jobs, 5 s each)',safe:'Yes: $set of a recount',key:'updateOne({ _id: EventId }, { $set: { TicketsSold: n } })',
+  steps:[
+   {z:'app',t:'POST orders',d:'Evently.Ticketing.Api, CreateOrder permission. Sends CreateOrderCommand for the customer in the token. The cart was filled earlier with PUT carts/add.',f:TK+'Presentation/Orders/CreateOrder.cs'},
+   {z:'tkpg',t:'CreateOrderCommandHandler',d:'One transaction: locks each ticket type and reduces its quantity, Order.Create raises OrderCreatedDomainEvent, charges the (fake) payment and inserts the Payment. Commits, then clears the cart.',f:TK+'Application/Orders/Commands/CreateOrder/CreateOrderCommandHandler.cs'},
+   {z:'tkob',t:'ProcessOutboxJob → CreateTicketsDomainEventHandler',d:'One of three OrderCreatedDomainEvent handlers. Sends CreateTicketBatchCommand(orderId).',f:TK+'Application/Orders/DomainEventHandlers/CreateTicketsDomainEventHandler.cs'},
+   {z:'tkpg',t:'CreateTicketBatchCommandHandler',d:'order.IssueTickets(), then Ticket.Create once per unit of quantity. Each ticket raises TicketCreatedDomainEvent. InsertRange, then SaveChangesAsync with the outbox messages.',f:TK+'Application/Tickets/Commands/CreateTicketBatch/CreateTicketBatchCommandHandler.cs'},
+   {z:'tkob',t:'ProcessOutboxJob → TicketCreatedDomainEventHandler',d:'Reloads the ticket with GetTicketQuery and publishes TicketIssuedIntegrationEvent through IEventBus, once per ticket.',f:TK+'Application/Tickets/DomainEventHandlers/TicketCreatedDomainEventHandler.cs'},
+   ...inbox('TicketIssuedIntegrationEvent','Carries the ticket id, customer, event id and code. One message per ticket.','TicketIssuedIntegrationEventConsumer','TicketIssuedIntegrationEventHandler','CreateTicketCommand'),
+   {z:'pg',t:'CreateTicketCommandHandler',d:'Ticket.Create(…) raises TicketCreatedDomainEvent, then ticketRepository.Insert.',f:A+'Application/Tickets/Commands/CreateTicket/CreateTicketCommandHandler.cs'},
+   ...outbox('TicketCreatedDomainEventHandler','Commits the tickets row.'),
+   count('CountTicketsSoldAsync','every ticket for the event'),
+   write('SetTicketsSoldAsync','UpdateOne with no upsert: if the event has no document, nothing changes.','$set TicketsSold = n')]},
+ {id:'checkin',label:'Check-in',sum:'A valid check-in raises AttendeesCheckedIn.',delay:'Up to ~5 s (outbox only)',safe:'Yes: $set of a recount',key:'updateOne({ _id: EventId }, { $set: { AttendeesCheckedIn: n } })',
+  steps:[...checkin('The ticket is the attendee\'s and unused: ticket.MarkAsUsed() sets UsedAtUtc.','AttendeeCheckedInDomainEvent'),
+   ...outbox('AttendeeCheckedInDomainEventHandler','Commits the ticket\'s UsedAtUtc.'),
+   count('CountAttendeesCheckedInAsync','tickets for the event with UsedAtUtc set'),
+   write('SetAttendeesCheckedInAsync','UpdateOne with no upsert.','$set AttendeesCheckedIn = n')]},
+ {id:'duplicate',label:'Duplicate check-in',sum:'A second scan of a used ticket is recorded.',delay:'Up to ~5 s (outbox only)',safe:'No: $push appends again',key:'updateOne({ _id: EventId }, { $push: { DuplicateCheckInTickets: code } })',
+  steps:[...checkin('The ticket already has UsedAtUtc. CheckIn returns a failure, but the event is still raised.','DuplicateCheckInAttemptedDomainEvent'),
+   ...outbox('DuplicateCheckInAttemptedDomainEventHandler','Saves even though the result failed, so the event still goes out.'),
+   write('AddDuplicateCheckInTicketAsync','Appends the ticket code from the event. No Postgres read.','$push DuplicateCheckInTickets')]},
+ {id:'invalid',label:'Invalid check-in',sum:'A scan of someone else\'s ticket is recorded.',delay:'Up to ~5 s (outbox only)',safe:'No: $push appends again',key:'updateOne({ _id: EventId }, { $push: { InvalidCheckInTickets: code } })',
+  steps:[...checkin('The ticket belongs to another attendee. CheckIn returns a failure, but the event is still raised.','InvalidCheckInAttemptedDomainEvent'),
+   ...outbox('InvalidCheckInAttemptedDomainEventHandler','Saves even though the result failed, so the event still goes out.'),
+   write('AddInvalidCheckInTicketAsync','Appends the ticket code from the event. No Postgres read.','$push InvalidCheckInTickets')]},
+ {id:'read',label:'Read stats',sum:'The endpoint reads one document from MongoDB. No joins, no Postgres.',delay:'Immediate (shows whatever the projections have written)',safe:'Read-only',key:'find({ _id: id }).limit(1)',
+  steps:[
+   {z:'app',t:'GET event-statistics/{id}',d:'Requires the GetEventStatistics permission. Sends GetEventStatisticsQuery.',f:A+'Presentation/EventStatistics/Endpoints/GetEventStatistics.cs'},
+   {z:'app',t:'GetEventStatisticsQueryHandler',d:'Calls IEventStatisticsQueries.GetAsync. Returns EventErrors.NotFound when the result is null.',f:A+'Application/EventStatistics/Queries/GetEventStatistics/GetEventStatisticsQueryHandler.cs'},
+   {z:'mg',t:'EventStatisticsQueries.GetAsync',d:'Find by _id, FirstOrDefault, then the Mapperly ToViewModel().',op:'Find · ToViewModel()',f:A+'Infrastructure/Queries/EventStatisticsQueries.cs'}]}
+];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const picker=document.getElementById('picker'),route=document.getElementById('route'),aside=document.getElementById('aside');
+picker.innerHTML=FLOWS.map(f=>`<button type="button" id="flow-${f.id}" data-id="${f.id}" aria-pressed="false">${esc(f.label)}</button>`).join('');
+
+const stop=s=>`<li class="stop"><span class="dot" aria-hidden="true"></span><div><div class="t">${esc(s.t)}</div><p class="d">${esc(s.d)}</p>${s.op?`<span class="op">${esc(s.op)}</span><br>`:''}${s.f?`<span class="f mono">${esc(s.f)}</span>`:''}</div></li>`;
+let timers=[];
+function render(id){
+  const f=FLOWS.find(x=>x.id===id)||FLOWS[0];
+  for(const b of picker.children)b.setAttribute('aria-pressed',String(b.dataset.id===f.id));
+  const groups=[];
+  for(const s of f.steps){const g=groups[groups.length-1];if(g&&g.z===s.z)g.s.push(s);else groups.push({z:s.z,s:[s]});}
+  route.innerHTML=groups.map(g=>`<div class="zone ${g.z}"><div class="zn">${esc(ZN[g.z])}</div><ol class="stops">${g.s.map(stop).join('')}</ol></div>`).join('');
+  aside.innerHTML=`<h3>${esc(f.sum)}</h3><div class="key">${esc(f.key)}</div><dl><dt>Steps</dt><dd>${f.steps.length}</dd><dt>Visible after</dt><dd>${esc(f.delay)}</dd><dt>Safe to run twice</dt><dd>${esc(f.safe)}</dd></dl>`;
+  timers.forEach(clearTimeout);timers=[];
+  const stops=[...route.querySelectorAll('.stop')];
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  stops.forEach((el,i)=>{if(reduce){el.classList.toggle('on',i===stops.length-1);return;}
+    timers.push(setTimeout(()=>{stops.forEach(o=>o.classList.remove('on'));el.classList.add('on');},i*160));});
+}
+picker.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(location.hash!=='#'+b.dataset.id)location.hash=b.dataset.id;else render(b.dataset.id);});
+addEventListener('hashchange',()=>render(location.hash.slice(1)));
+render(location.hash.slice(1));
+
+const P=[
+ ['EventCreatedDomainEvent','Event.Create','EventCreatedDomainEventHandler','ReplaceOne upsert',true],
+ ['TicketCreatedDomainEvent','Ticket.Create','TicketCreatedDomainEventHandler','$set TicketsSold (recount)',true],
+ ['AttendeeCheckedInDomainEvent','Attendee.CheckIn','AttendeeCheckedInDomainEventHandler','$set AttendeesCheckedIn (recount)',true],
+ ['DuplicateCheckInAttemptedDomainEvent','Attendee.CheckIn','DuplicateCheckInAttemptedDomainEventHandler','$push DuplicateCheckInTickets',false],
+ ['InvalidCheckInAttemptedDomainEvent','Attendee.CheckIn','InvalidCheckInAttemptedDomainEventHandler','$push InvalidCheckInTickets',false]
+];
+document.getElementById('ptable').innerHTML=P.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td><code>${esc(r[1])}</code></td><td><code>${esc(r[2])}</code></td><td><code>${esc(r[3])}</code></td><td class="${r[4]?'yes':'no'}">${r[4]?'Yes':'No'}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

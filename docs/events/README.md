@@ -9,6 +9,7 @@ Evently has four modules: **Events**, **Users**, **Ticketing**, and **Attendance
 | [03 – Operations and failure modes](03-operations-and-failure-modes.md) | Table layout, jobs, transaction boundaries, idempotency, failure behavior |
 | [04 – Database reads, writes, and retries](04-database-reads-writes-and-retries.md) | Exact order of SQL reads/writes, scopes, commits, and outcomes at each failure point |
 | [05 – Cancel event saga](05-cancel-event-saga.md) | MassTransit state machine that coordinates event cancellation between Events and Ticketing; state diagram, transitions, completion bitmask |
+| [06 – Event statistics flow](06-event-statistics-flow-with-mongo-db-read-side.html) | Interactive HTML page (open in a browser): each event statistics flow traced from the HTTP call through the outbox/inbox jobs to the MongoDB projection write, the five projections, failure behavior, and where each file lives |
 
 ## System map
 
