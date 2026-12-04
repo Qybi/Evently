@@ -399,3 +399,6 @@ FodyWeavers.xsd
 
 .containers
 .idea/
+
+# Machine-local docker compose variables
+.env
