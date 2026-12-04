@@ -1,13 +1,10 @@
-using Evently.Modules.Attendance.Application.Abstractions.Data;
 using Evently.Modules.Attendance.Domain.Events.DomainEvents;
 using Evently.Shared.Application.Messaging;
-using EventStatisticsEntity = Evently.Modules.Attendance.Domain.Events.EventStatistics;
+using EventStatisticsEntity = Evently.Modules.Attendance.Application.EventStatistics.EventStatistics;
 
 namespace Evently.Modules.Attendance.Application.EventStatistics.Projections;
 
-internal sealed class EventCreatedDomainEventHandler(
-    IEventStatisticsRepository eventStatisticsRepository,
-    IUnitOfWork unitOfWork)
+internal sealed class EventCreatedDomainEventHandler(IEventStatisticsRepository eventStatisticsRepository)
     : DomainEventHandler<EventCreatedDomainEvent>
 {
     public override async Task Handle(
@@ -22,8 +19,6 @@ internal sealed class EventCreatedDomainEventHandler(
             domainEvent.StartsAtUtc,
             domainEvent.EndsAtUtc);
 
-        eventStatisticsRepository.Insert(eventStatistics);
-
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await eventStatisticsRepository.UpsertAsync(eventStatistics, cancellationToken);
     }
 }

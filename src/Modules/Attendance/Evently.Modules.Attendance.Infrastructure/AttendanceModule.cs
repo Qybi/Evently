@@ -6,6 +6,7 @@ using Evently.Modules.Attendance.Application.EventStatistics;
 using Evently.Modules.Attendance.Application.Tickets;
 using Evently.Modules.Attendance.Infrastructure.Authentication;
 using Evently.Modules.Attendance.Infrastructure.Database;
+using Evently.Modules.Attendance.Infrastructure.DocumentDb;
 using Evently.Modules.Attendance.Infrastructure.Inbox;
 using Evently.Modules.Attendance.Infrastructure.Outbox;
 using Evently.Modules.Attendance.Infrastructure.Queries;
@@ -65,6 +66,9 @@ public static class AttendanceModule
             optionsLifetime: ServiceLifetime.Singleton);
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AttendanceDbContext>());
+
+        // Read models live in MongoDB; the IMongoClient itself is registered by the host (AddMongo)
+        EventStatisticsClassMap.Register();
 
         services.AddScoped<IAttendeeRepository, AttendeeRepository>();
         services.AddScoped<IEventRepository, EventRepository>();
