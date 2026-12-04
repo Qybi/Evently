@@ -10,6 +10,11 @@ using Evently.Shared.Infrastructure.Outbox;
 using MassTransit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
+using MongoDB.Bson.Serialization.Serializers;
+using MongoDB.Driver;
+using MongoDB.Driver.Core.Extensions.DiagnosticSources;
 using Npgsql;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -20,7 +25,7 @@ namespace Evently.Shared.Infrastructure;
 
 public static class InfrastructureConfiguration
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, 
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services,
         string serviceName,
         string redisConnectionString)
     {
@@ -80,6 +85,31 @@ public static class InfrastructureConfiguration
 
                 tracing.AddOtlpExporter();
             });
+
+        return services;
+    }
+
+    // Opt-in: only hosts that run a module with a document-store read model need MongoDB
+    public static IServiceCollection AddMongo(this IServiceCollection services, string mongoConnectionString)
+    {
+        var mongoClientSettings = MongoClientSettings.FromConnectionString(mongoConnectionString);
+
+        mongoClientSettings.ClusterConfigurator = c => c.Subscribe(
+            new DiagnosticsActivityEventSubscriber(
+                new InstrumentationOptions
+                {
+                    CaptureCommandText = true
+                }));
+
+        // Factory registration so the container owns and disposes the client (MongoClient is IDisposable since 3.0).
+        services.TryAddSingleton<IMongoClient>(_ => new MongoClient(mongoClientSettings));
+
+        // Process-wide: store Guids as standard UUID binary subtype 4
+        BsonSerializer.TryRegisterSerializer(new GuidSerializer(GuidRepresentation.Standard));
+
+        services
+            .AddOpenTelemetry()
+            .WithTracing(tracing => tracing.AddSource("MongoDB.Driver.Core.Extensions.DiagnosticSources"));
 
         return services;
     }
