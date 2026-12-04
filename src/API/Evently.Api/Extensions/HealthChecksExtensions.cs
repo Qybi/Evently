@@ -11,13 +11,13 @@ internal static class HealthChecksExtensions
     {
         RabbitMqSettings rabbitMqSettings = new(configuration.GetConnectionStringOrThrow("Queue"));
 
-        // rabbitmq connection used ONLY by the health check, MassTransit will create its own connection to RabbitMQ
         services.AddSingleton(_ => CreateRabbitMqConnectionOrThrow(rabbitMqSettings));
 
         services.AddHealthChecks()
             .AddNpgSql(configuration.GetConnectionStringOrThrow("Database"))
             .AddRedis(configuration.GetConnectionStringOrThrow("Cache"))
             .AddRabbitMQ()
+            .AddMongoDb()
             .AddKeyCloak(configuration.GetKeyCloakHealthUrl());
 
         return services;

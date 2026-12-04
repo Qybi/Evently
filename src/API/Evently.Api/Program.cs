@@ -45,11 +45,14 @@ builder.Services.AddApplication([
 
 string databaseConnectionString = builder.Configuration.GetConnectionStringOrThrow("Database");
 string cacheConnectionString = builder.Configuration.GetConnectionStringOrThrow("Cache");
+string mongoConnectionString = builder.Configuration.GetConnectionStringOrThrow("Mongo");
 RabbitMqSettings rabbitMqSettings = new(builder.Configuration.GetConnectionStringOrThrow("Queue"));
 
 builder.Services.AddInfrastructure(
     DiagnosticsConfig.ServiceName,
     cacheConnectionString);
+
+builder.Services.AddMongo(mongoConnectionString);
 
 builder.Services.AddWolverineInternal(
     DiagnosticsConfig.ServiceName,
