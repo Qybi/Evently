@@ -8,8 +8,8 @@ services:
       - "8080"
       - "8081"
     volumes:
-      - ${APPDATA}/Microsoft/UserSecrets:/home/app/.microsoft/usersecrets:ro
-      - ${APPDATA}/ASP.NET/Https:/home/app/.aspnet/https:ro
+      - ${USER_SECRETS_PATH:-${APPDATA}/Microsoft/UserSecrets}:/home/app/.microsoft/usersecrets:ro
+      - ${HTTPS_CERTS_PATH:-${APPDATA}/ASP.NET/Https}:/home/app/.aspnet/https:ro
   
   evently.seq:
     environment:
@@ -23,10 +23,10 @@ services:
       - "8080"
       - "8081"
     volumes:
-      - ${APPDATA}/Microsoft/UserSecrets:/home/app/.microsoft/usersecrets:ro
-      - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
-      - ${APPDATA}/ASP.NET/Https:/home/app/.aspnet/https:ro
-      - ${APPDATA}/ASP.NET/Https:/root/.aspnet/https:ro
+      - ${USER_SECRETS_PATH:-${APPDATA}/Microsoft/UserSecrets}:/home/app/.microsoft/usersecrets:ro
+      - ${USER_SECRETS_PATH:-${APPDATA}/Microsoft/UserSecrets}:/root/.microsoft/usersecrets:ro
+      - ${HTTPS_CERTS_PATH:-${APPDATA}/ASP.NET/Https}:/home/app/.aspnet/https:ro
+      - ${HTTPS_CERTS_PATH:-${APPDATA}/ASP.NET/Https}:/root/.aspnet/https:ro
 
   evently.ticketing.api:
     environment:
@@ -37,7 +37,7 @@ services:
       - "8080"
       - "8081"
     volumes:
-      - ${APPDATA}/Microsoft/UserSecrets:/home/app/.microsoft/usersecrets:ro
-      - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
-      - ${APPDATA}/ASP.NET/Https:/home/app/.aspnet/https:ro
-      - ${APPDATA}/ASP.NET/Https:/root/.aspnet/https:ro
+      - ${USER_SECRETS_PATH:-${APPDATA}/Microsoft/UserSecrets}:/home/app/.microsoft/usersecrets:ro
+      - ${USER_SECRETS_PATH:-${APPDATA}/Microsoft/UserSecrets}:/root/.microsoft/usersecrets:ro
+      - ${HTTPS_CERTS_PATH:-${APPDATA}/ASP.NET/Https}:/home/app/.aspnet/https:ro
+      - ${HTTPS_CERTS_PATH:-${APPDATA}/ASP.NET/Https}:/root/.aspnet/https:ro
