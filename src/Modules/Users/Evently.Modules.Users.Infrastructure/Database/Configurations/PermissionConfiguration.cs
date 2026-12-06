@@ -32,7 +32,9 @@ internal sealed class PermissionConfiguration : IEntityTypeConfiguration<Permiss
             Permission.CreateOrder,
             Permission.GetTickets,
             Permission.CheckInTicket,
-            Permission.GetEventStatistics);
+            Permission.GetEventStatistics,
+            Permission.GetAnyOrder,
+            Permission.GetAnyTicket);
 
         builder
             .HasMany<User>()
