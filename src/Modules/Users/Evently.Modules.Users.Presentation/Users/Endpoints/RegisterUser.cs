@@ -29,6 +29,9 @@ internal sealed class RegisterUser : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .AllowAnonymous()
+        .WithName("RegisterUser")
+        .Produces<Guid>()
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict)
         .WithTags(Tags.Users);
     }
 
