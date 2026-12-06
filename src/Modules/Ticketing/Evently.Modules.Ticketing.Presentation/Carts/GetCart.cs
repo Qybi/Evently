@@ -25,6 +25,8 @@ internal sealed class GetCart : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.GetCart)
+        .WithName("GetCart")
+        .Produces<Cart>()
         .WithTags(Tags.Carts);
     }
 }
