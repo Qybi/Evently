@@ -24,6 +24,9 @@ internal sealed class ClearCart : IEndpoint
             return result.Match(() => Results.Ok(), ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.RemoveFromCart)
+        .WithName("ClearCart")
+        .Produces(StatusCodes.Status200OK)
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
         .WithTags(Tags.Carts);
     }
 }
