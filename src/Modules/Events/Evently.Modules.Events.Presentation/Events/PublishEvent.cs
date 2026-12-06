@@ -23,6 +23,9 @@ internal sealed class PublishEvent : IEndpoint
             return result.Match(Results.NoContent, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.ModifyEvents)
+        .WithName("PublishEvent")
+        .Produces(StatusCodes.Status204NoContent)
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
         .WithTags(Tags.Events);
     }
 }
