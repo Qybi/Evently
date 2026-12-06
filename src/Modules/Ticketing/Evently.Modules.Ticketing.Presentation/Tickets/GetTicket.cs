@@ -1,4 +1,5 @@
-﻿using Evently.Modules.Ticketing.Application.Tickets.Queries.GetTicket;
+﻿using Evently.Modules.Ticketing.Application.Abstractions.Authentication;
+using Evently.Modules.Ticketing.Application.Tickets.Queries.GetTicket;
 using Evently.Modules.Ticketing.Application.Tickets.Queries.ViewModels;
 using Evently.Shared.Application.Messaging;
 using Evently.Shared.Domain;
@@ -16,10 +17,13 @@ internal sealed class GetTicket : IEndpoint
     {
         app.MapGet("tickets/{id}", async (
             Guid id,
+            ICustomerContext customerContext,
             IQueryHandler<GetTicketQuery, TicketViewModel> handler,
             CancellationToken cancellationToken) =>
         {
-            Result<TicketViewModel> result = await handler.Handle(new GetTicketQuery(id), cancellationToken);
+            Result<TicketViewModel> result = await handler.Handle(
+                new GetTicketQuery(id, customerContext.CustomerId),
+                cancellationToken);
 
             return result.Match(Results.Ok, ApiResults.Problem);
         })
