@@ -32,6 +32,9 @@ internal sealed class UpdateCategory : IEndpoint
             return result.Match(() => Results.Ok(), ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.ModifyCategories)
+        .WithName("UpdateCategory")
+        .Produces(StatusCodes.Status200OK)
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
         .WithTags(Tags.Categories);
     }
 
