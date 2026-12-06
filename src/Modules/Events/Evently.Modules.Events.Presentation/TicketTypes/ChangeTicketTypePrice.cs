@@ -24,6 +24,9 @@ internal sealed class ChangeTicketTypePrice : IEndpoint
             return result.Match(Results.NoContent, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.ModifyTicketTypes)
+        .WithName("ChangeTicketTypePrice")
+        .Produces(StatusCodes.Status204NoContent)
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
         .WithTags(Tags.TicketTypes);
     }
 
