@@ -23,6 +23,8 @@ internal sealed class GetEvents : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.GetEvents)
+        .WithName("GetEvents")
+        .Produces<IReadOnlyCollection<EventViewModel>>()
         .WithTags(Tags.Events);
     }
 }
