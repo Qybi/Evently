@@ -31,11 +31,4 @@ internal sealed class GetUserProfile : IEndpoint
         .ProducesProblems(StatusCodes.Status404NotFound)
         .WithTags(Tags.Users);
     }
-
-    internal sealed class Request
-    {
-        public string FirstName { get; init; }
-
-        public string LastName { get; init; }
-    }
 }
