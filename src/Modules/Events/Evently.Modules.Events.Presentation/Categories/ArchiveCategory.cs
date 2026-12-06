@@ -31,6 +31,9 @@ internal sealed class ArchiveCategory : IEndpoint
             return result.Match(() => Results.Ok(), ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.ModifyCategories)
+        .WithName("ArchiveCategory")
+        .Produces(StatusCodes.Status200OK)
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
         .WithTags(Tags.Categories);
     }
 }
