@@ -26,6 +26,8 @@ internal sealed class GetEventTicketTypes : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.GetTicketTypes)
+        .WithName("GetEventTicketTypes")
+        .Produces<IReadOnlyCollection<TicketTypeViewModel>>()
         .WithTags(Tags.TicketTypes);
     }
 }
