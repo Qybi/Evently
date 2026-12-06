@@ -8,4 +8,8 @@ internal static class Permissions
     internal const string GetOrders = "orders:read";
     internal const string CreateOrder = "orders:create";
     internal const string GetTickets = "tickets:read";
+
+    // Admin: read any customer's data, unscoped by owner. Never in Permission.DefaultForNewUser.
+    internal const string GetAnyOrder = "orders:read-any";
+    internal const string GetAnyTicket = "tickets:read-any";
 }
