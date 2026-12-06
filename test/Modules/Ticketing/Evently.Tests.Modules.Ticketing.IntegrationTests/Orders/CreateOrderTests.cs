@@ -76,7 +76,7 @@ public class CreateOrderTests : BaseIntegrationTest
 
         while (tickets.Count == 0 && DateTime.UtcNow < endTimeUtc && await timer.WaitForNextTickAsync())
         {
-            Result<IReadOnlyCollection<TicketViewModel>> ticketsResult = await SendQuery<GetTicketsForOrderQuery, IReadOnlyCollection<TicketViewModel>>(new GetTicketsForOrderQuery(orderId));
+            Result<IReadOnlyCollection<TicketViewModel>> ticketsResult = await SendQuery<GetTicketsForOrderQuery, IReadOnlyCollection<TicketViewModel>>(new GetTicketsForOrderQuery(orderId, customerId));
             tickets = ticketsResult.Value;
         }
 
