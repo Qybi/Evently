@@ -30,6 +30,9 @@ internal sealed class AddToCart : IEndpoint
             return result.Match(() => Results.Ok(), ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.AddToCart)
+        .WithName("AddToCart")
+        .Produces(StatusCodes.Status200OK)
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
         .WithTags(Tags.Carts);
     }
 
