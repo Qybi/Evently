@@ -26,6 +26,9 @@ internal sealed class GetUserProfile : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.GetUser)
+        .WithName("GetUserProfile")
+        .Produces<UserViewModel>()
+        .ProducesProblems(StatusCodes.Status404NotFound)
         .WithTags(Tags.Users);
     }
 
