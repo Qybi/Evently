@@ -10,7 +10,7 @@ internal sealed class GetOrderQueryHandler(IOrderQueries orderQueries)
 {
     public async Task<Result<GetOrderViewModel>> Handle(GetOrderQuery request, CancellationToken cancellationToken = default)
     {
-        GetOrderViewModel? orderViewModel = await orderQueries.GetOrderAsync(request.OrderId, cancellationToken);
+        GetOrderViewModel? orderViewModel = await orderQueries.GetOrderAsync(request.OrderId, request.CustomerId, cancellationToken);
 
         if (orderViewModel is null)
         {
