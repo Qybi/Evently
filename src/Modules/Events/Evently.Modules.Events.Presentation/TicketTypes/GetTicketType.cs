@@ -24,6 +24,9 @@ internal sealed class GetTicketType : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.GetTicketTypes)
+        .WithName("GetTicketType")
+        .Produces<TicketTypeViewModel>()
+        .ProducesProblems(StatusCodes.Status404NotFound)
         .WithTags(Tags.TicketTypes);
     }
 }
