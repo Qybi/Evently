@@ -31,6 +31,9 @@ internal sealed class CreateEvent : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.ModifyEvents)
+        .WithName("CreateEvent")
+        .Produces<Guid>()
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
         .WithTags(Tags.Events);
     }
 
