@@ -12,7 +12,7 @@ public interface IEventStatisticsRepository
 
     Task SetAttendeesCheckedInAsync(Guid eventId, int attendeesCheckedIn, CancellationToken cancellationToken = default);
 
-    Task AddDuplicateCheckInTicketAsync(Guid eventId, string ticketCode, CancellationToken cancellationToken = default);
+    Task AddDuplicateCheckInTicketAsync(TicketModel ticketModel, CancellationToken cancellationToken = default);
 
-    Task AddInvalidCheckInTicketAsync(Guid eventId, string ticketCode, CancellationToken cancellationToken = default);
+    Task AddInvalidCheckInTicketAsync(TicketModel ticketModel, CancellationToken cancellationToken = default);
 }
