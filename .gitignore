@@ -402,3 +402,5 @@ FodyWeavers.xsd
 
 # Machine-local docker compose variables
 .env
+
+temp/
