@@ -26,6 +26,8 @@ internal sealed class GetTicketsForOrder : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.GetTickets)
+        .WithName("GetTicketsForOrder")
+        .Produces<IReadOnlyCollection<TicketViewModel>>()
         .WithTags(Tags.Tickets);
     }
 }
