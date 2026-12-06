@@ -24,6 +24,9 @@ internal sealed class GetEventStatistics : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.GetEventStatistics)
+        .WithName("GetEventStatistics")
+        .Produces<GetEventStatisticsViewModel>()
+        .ProducesProblems(StatusCodes.Status404NotFound)
         .WithTags(Tags.EventStatistics);
     }
 }
