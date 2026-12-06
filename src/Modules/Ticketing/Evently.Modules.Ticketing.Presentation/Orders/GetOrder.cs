@@ -24,6 +24,9 @@ internal sealed class GetOrder : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.GetOrders)
+        .WithName("GetOrder")
+        .Produces<GetOrderViewModel>()
+        .ProducesProblems(StatusCodes.Status404NotFound)
         .WithTags(Tags.Orders);
     }
 }
