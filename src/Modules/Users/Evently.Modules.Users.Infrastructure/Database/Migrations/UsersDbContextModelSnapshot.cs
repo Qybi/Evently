@@ -103,6 +103,14 @@ namespace Evently.Modules.Users.Infrastructure.Database.Migrations
                         new
                         {
                             Code = "event-statistics:read"
+                        },
+                        new
+                        {
+                            Code = "orders:read-any"
+                        },
+                        new
+                        {
+                            Code = "tickets:read-any"
                         });
                 });
 
