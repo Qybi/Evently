@@ -10,7 +10,7 @@ internal sealed class GetTicketByCodeQueryHandler(ITicketQueries ticketQueries)
 {
     public async Task<Result<TicketViewModel>> Handle(GetTicketByCodeQuery request, CancellationToken cancellationToken = default)
     {
-        TicketViewModel? ticket = await ticketQueries.GetTicketByCodeAsync(request.Code, cancellationToken);
+        TicketViewModel? ticket = await ticketQueries.GetTicketByCodeAsync(request.Code, request.CustomerId, cancellationToken);
 
         if (ticket is null)
         {
