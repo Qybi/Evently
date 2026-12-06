@@ -24,6 +24,9 @@ internal sealed class CreateOrder : IEndpoint
             return result.Match(() => Results.Ok(), ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.CreateOrder)
+        .WithName("CreateOrder")
+        .Produces(StatusCodes.Status200OK)
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
         .WithTags(Tags.Orders);
     }
 }
