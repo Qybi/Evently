@@ -20,6 +20,10 @@ public sealed class Permission
     public static readonly Permission CheckInTicket = new("tickets:check-in");
     public static readonly Permission GetEventStatistics = new("event-statistics:read");
 
+    // Admin: read any customer's orders / tickets. Never part of DefaultForNewUser.
+    public static readonly Permission GetAnyOrder = new("orders:read-any");
+    public static readonly Permission GetAnyTicket = new("tickets:read-any");
+
     // Template copied onto a user at registration, not a live link like a role was.
     // Must stay below the fields it references: static fields initialize in source order.
     public static readonly Permission[] DefaultForNewUser =
