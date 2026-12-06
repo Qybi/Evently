@@ -1,4 +1,4 @@
-﻿using Evently.Modules.Ticketing.Application.Tickets.Queries.GetTicket;
+﻿using Evently.Modules.Ticketing.Application.Tickets.Queries.GetAnyTicket;
 using Evently.Modules.Ticketing.Application.Tickets.Queries.ViewModels;
 using Evently.Modules.Ticketing.Domain.Tickets.DomainEvents;
 using Evently.Modules.Ticketing.IntegrationEvents;
@@ -9,7 +9,7 @@ using Evently.Shared.Domain;
 
 namespace Evently.Modules.Ticketing.Application.Tickets.DomainEventHandlers;
 
-internal sealed class TicketCreatedDomainEventHandler(IQueryHandler<GetTicketQuery, TicketViewModel> handler, IEventBus eventBus)
+internal sealed class TicketCreatedDomainEventHandler(IQueryHandler<GetAnyTicketQuery, TicketViewModel> handler, IEventBus eventBus)
     : DomainEventHandler<TicketCreatedDomainEvent>
 {
     public override async Task Handle(
@@ -17,12 +17,12 @@ internal sealed class TicketCreatedDomainEventHandler(IQueryHandler<GetTicketQue
         CancellationToken cancellationToken = default)
     {
         Result<TicketViewModel> result = await handler.Handle(
-            new GetTicketQuery(domainEvent.TicketId),
+            new GetAnyTicketQuery(domainEvent.TicketId),
             cancellationToken);
 
         if (result.IsFailure)
         {
-            throw new EventlyException(nameof(GetTicketQuery), result.Error);
+            throw new EventlyException(nameof(GetAnyTicketQuery), result.Error);
         }
 
         await eventBus.PublishAsync(
