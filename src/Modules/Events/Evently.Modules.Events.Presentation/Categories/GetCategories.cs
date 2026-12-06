@@ -39,6 +39,8 @@ internal sealed class GetCategories : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.GetCategories)
+        .WithName("GetCategories")
+        .Produces<IReadOnlyCollection<CategoryViewModel>>()
         .WithTags(Tags.Categories);
     }
 }
