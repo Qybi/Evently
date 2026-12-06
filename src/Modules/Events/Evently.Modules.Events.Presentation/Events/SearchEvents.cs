@@ -30,6 +30,8 @@ internal sealed class SearchEvents : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.SearchEvents)
+        .WithName("SearchEvents")
+        .Produces<SearchEventsViewModel>()
         .WithTags(Tags.Events);
     }
 }
