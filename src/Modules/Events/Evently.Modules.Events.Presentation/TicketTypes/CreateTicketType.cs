@@ -30,6 +30,9 @@ internal sealed class CreateTicketType : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.ModifyTicketTypes)
+        .WithName("CreateTicketType")
+        .Produces<Guid>()
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
         .WithTags(Tags.TicketTypes);
     }
 
