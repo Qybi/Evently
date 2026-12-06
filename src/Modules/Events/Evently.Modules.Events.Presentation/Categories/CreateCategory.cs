@@ -31,6 +31,9 @@ internal sealed class CreateCategory : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.ModifyCategories)
+        .WithName("CreateCategory")
+        .Produces<Guid>()
+        .ProducesProblems(StatusCodes.Status400BadRequest)
         .WithTags(Tags.Categories);
     }
 
