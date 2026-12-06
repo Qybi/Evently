@@ -27,6 +27,9 @@ internal sealed class RemoveFromCart : IEndpoint
             return result.Match(Results.NoContent, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.RemoveFromCart)
+        .WithName("RemoveFromCart")
+        .Produces(StatusCodes.Status204NoContent)
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
         .WithTags(Tags.Carts);
     }
 
