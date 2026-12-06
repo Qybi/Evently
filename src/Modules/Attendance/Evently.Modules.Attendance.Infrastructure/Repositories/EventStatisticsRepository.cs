@@ -34,19 +34,17 @@ internal sealed class EventStatisticsRepository(IMongoClient mongoClient) : IEve
 
     // $push is not idempotent: a projection retried after this write succeeded records the ticket code twice
     public async Task AddDuplicateCheckInTicketAsync(
-        Guid eventId,
-        string ticketCode,
+        TicketModel ticketModel,
         CancellationToken cancellationToken = default)
     {
-        await UpdateAsync(eventId, Update.Push(s => s.DuplicateCheckInTickets, ticketCode), cancellationToken);
+        await UpdateAsync(ticketModel.EventId, Update.Push(s => s.DuplicateCheckInTickets, ticketModel), cancellationToken);
     }
 
     public async Task AddInvalidCheckInTicketAsync(
-        Guid eventId,
-        string ticketCode,
+        TicketModel ticketModel,
         CancellationToken cancellationToken = default)
     {
-        await UpdateAsync(eventId, Update.Push(s => s.InvalidCheckInTickets, ticketCode), cancellationToken);
+        await UpdateAsync(ticketModel.EventId, Update.Push(s => s.InvalidCheckInTickets, ticketModel), cancellationToken);
     }
 
     // No upsert: a missing document (event never projected) is left alone, as before
