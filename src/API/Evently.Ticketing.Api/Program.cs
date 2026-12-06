@@ -9,6 +9,7 @@ using Evently.Ticketing.Api.Middleware;
 using Evently.Ticketing.Api.OpenTelemetry;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 using Serilog;
 
@@ -21,6 +22,12 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddOpenApi(options =>
 {
+    // Nested request types are all called "Request": prefix them with the endpoint class name
+    options.CreateSchemaReferenceId = type =>
+        type.Type.IsNested && type.Type.DeclaringType is not null
+            ? $"{type.Type.DeclaringType.Name}{type.Type.Name}"
+            : OpenApiOptions.CreateDefaultSchemaReferenceId(type);
+
     options.AddDocumentTransformer((document, _, _) =>
     {
         document.Info = new OpenApiInfo
