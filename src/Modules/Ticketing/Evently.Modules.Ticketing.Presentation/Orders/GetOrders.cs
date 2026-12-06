@@ -27,6 +27,8 @@ internal sealed class GetOrders : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.GetOrders)
+        .WithName("GetOrders")
+        .Produces<IReadOnlyCollection<GetOrdersViewModel>>()
         .WithTags(Tags.Orders);
     }
 }
