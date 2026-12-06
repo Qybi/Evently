@@ -8,7 +8,17 @@ namespace Evently.Modules.Ticketing.Infrastructure.Queries;
 
 internal sealed class OrderQueries(TicketingDbContext context) : IOrderQueries
 {
-    public async Task<GetOrderViewModel> GetOrderAsync(Guid orderId, CancellationToken cancellationToken)
+    public async Task<GetOrderViewModel?> GetOrderAsync(Guid orderId, Guid customerId, CancellationToken cancellationToken)
+    {
+        return await context.Orders
+             .Include(o => o.OrderItems)
+             .AsNoTracking()
+             .Where(o => o.Id == orderId && o.CustomerId == customerId)
+             .ProjectToGetOrderViewModel()
+             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<GetOrderViewModel?> GetAnyOrderAsync(Guid orderId, CancellationToken cancellationToken)
     {
         return await context.Orders
              .Include(o => o.OrderItems)
