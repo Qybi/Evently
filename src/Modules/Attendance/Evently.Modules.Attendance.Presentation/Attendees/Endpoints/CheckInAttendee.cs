@@ -28,6 +28,9 @@ internal sealed class CheckInAttendee : IEndpoint
             return result.Match(Results.NoContent, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.CheckInTicket)
+        .WithName("CheckInAttendee")
+        .Produces(StatusCodes.Status204NoContent)
+        .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
         .WithTags(Tags.Attendees);
     }
 
