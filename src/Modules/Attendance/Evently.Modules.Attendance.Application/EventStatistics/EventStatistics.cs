@@ -25,9 +25,9 @@ public sealed class EventStatistics
 
     public int AttendeesCheckedIn { get; set; }
 
-    public List<string> DuplicateCheckInTickets { get; set; } = [];
+    public List<TicketModel> DuplicateCheckInTickets { get; set; } = [];
 
-    public List<string> InvalidCheckInTickets { get; set; } = [];
+    public List<TicketModel> InvalidCheckInTickets { get; set; } = [];
 
     public static EventStatistics Create(
         Guid id,

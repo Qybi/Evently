@@ -10,9 +10,14 @@ internal sealed class InvalidCheckInAttemptedDomainEventHandler(IEventStatistics
         InvalidCheckInAttemptedDomainEvent domainEvent,
         CancellationToken cancellationToken = default)
     {
-        await eventStatisticsRepository.AddInvalidCheckInTicketAsync(
-            domainEvent.EventId,
-            domainEvent.TicketCode,
-            cancellationToken);
+        TicketModel ticketModel = new()
+        {
+            EventId =  domainEvent.EventId,
+            AttendeeId =  domainEvent.AttendeeId,
+            TicketCode = domainEvent.TicketCode,
+            TicketId =  domainEvent.TicketId
+        };
+        
+        await eventStatisticsRepository.AddInvalidCheckInTicketAsync(ticketModel, cancellationToken);
     }
 }

@@ -9,5 +9,5 @@ public sealed record GetEventStatisticsViewModel(
     DateTime? EndsAtUtc,
     int TicketsSold,
     int AttendeesCheckedIn,
-    IReadOnlyCollection<string> DuplicateCheckInTickets,
-    IReadOnlyCollection<string> InvalidCheckInTickets);
+    IReadOnlyCollection<TicketModel> DuplicateCheckInTickets,
+    IReadOnlyCollection<TicketModel> InvalidCheckInTickets);
