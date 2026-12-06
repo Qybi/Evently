@@ -24,6 +24,9 @@ internal sealed class GetCategory : IEndpoint
             return result.Match(Results.Ok, ApiResults.Problem);
         })
         .RequireAuthorization(Permissions.GetCategories)
+        .WithName("GetCategory")
+        .Produces<CategoryViewModel>()
+        .ProducesProblems(StatusCodes.Status404NotFound)
         .WithTags(Tags.Categories);
     }
 }
