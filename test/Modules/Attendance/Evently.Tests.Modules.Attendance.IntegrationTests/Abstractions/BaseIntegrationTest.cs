@@ -2,7 +2,6 @@
 using Evently.Modules.Attendance.Infrastructure.Database;
 using Evently.Shared.Application.Messaging;
 using Evently.Shared.Domain;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Evently.Tests.Modules.Attendance.IntegrationTests.Abstractions;
@@ -11,11 +10,13 @@ namespace Evently.Tests.Modules.Attendance.IntegrationTests.Abstractions;
 public abstract partial class BaseIntegrationTest : IDisposable
 {
     protected static readonly Faker Faker = new();
+    private readonly IntegrationTestWebAppFactory _factory;
     private readonly IServiceScope _scope;
     protected readonly AttendanceDbContext DbContext;
 
     protected BaseIntegrationTest(IntegrationTestWebAppFactory factory)
     {
+        _factory = factory;
         _scope = factory.Services.CreateScope();
         DbContext = _scope.ServiceProvider.GetRequiredService<AttendanceDbContext>();
     }
@@ -29,11 +30,9 @@ public abstract partial class BaseIntegrationTest : IDisposable
         return await handler.Handle(command, CancellationToken.None);
     }
 
-    protected async Task<Result> SendCommand<TCommand>(TCommand command)
-        where TCommand : ICommand
+    protected async Task<Result> SendCommand<TCommand>(TCommand command) where TCommand : ICommand
     {
-        ICommandHandler<TCommand> handler = _scope.ServiceProvider
-            .GetRequiredService<ICommandHandler<TCommand>>();
+        ICommandHandler<TCommand> handler = _scope.ServiceProvider.GetRequiredService<ICommandHandler<TCommand>>();
 
         return await handler.Handle(command, CancellationToken.None);
     }
@@ -41,25 +40,14 @@ public abstract partial class BaseIntegrationTest : IDisposable
     protected async Task<Result<TResult>> SendQuery<TQuery, TResult>(TQuery query)
         where TQuery : IQuery<TResult>
     {
-        IQueryHandler<TQuery, TResult> handler = _scope.ServiceProvider
-            .GetRequiredService<IQueryHandler<TQuery, TResult>>();
+        IQueryHandler<TQuery, TResult> handler = _scope.ServiceProvider.GetRequiredService<IQueryHandler<TQuery, TResult>>();
 
         return await handler.Handle(query, CancellationToken.None);
     }
 
     protected async Task CleanDatabaseAsync()
     {
-        await DbContext.Database.ExecuteSqlRawAsync(
-            """
-            DELETE FROM attendance.inbox_message_consumers;
-            DELETE FROM attendance.inbox_messages;
-            DELETE FROM attendance.outbox_message_consumers;
-            DELETE FROM attendance.outbox_messages;
-            DELETE FROM attendance.attendees;
-            DELETE FROM attendance.events;
-            DELETE FROM attendance.tickets;
-            DELETE FROM attendance.event_statistics;
-            """);
+        await _factory.ResetDatabaseAsync();
     }
 
     public void Dispose()

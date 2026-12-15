@@ -2,6 +2,11 @@
 using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using MongoDB.Bson;
+using MongoDB.Driver;
+using Npgsql;
+using Respawn;
 
 namespace Evently.Tests.Modules.Attendance.IntegrationTests.Abstractions;
 
@@ -12,8 +17,9 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
     private readonly ComposeContainer _composeContainer = new ComposeBuilder("docker:29.8.1-cli")
         .WithComposeFile(Path.Combine("compose", "docker-compose.tests.yml"))
         .WithProjectNamePrefix("evently-tests-attendance")
-        .WithService("database", "cache", "queue")
+        .WithService("database", "document-db", "cache", "queue")
         .WithExposedService("database", 5432, Wait.ForUnixContainer().UntilContainerIsHealthy())
+        .WithExposedService("document-db", 27017, Wait.ForUnixContainer().UntilContainerIsHealthy())
         .WithExposedService("cache", 6379, Wait.ForUnixContainer().UntilContainerIsHealthy())
         .WithExposedService("queue", 5672, Wait.ForUnixContainer().UntilContainerIsHealthy())
         .Build();
@@ -24,11 +30,46 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 
     private FileStream? _stackLock;
 
+    private Respawner? _respawner;
+
+    private string DatabaseConnectionString =>
+        $"Host={_composeContainer.GetServiceHost("database", 5432)};Port={_composeContainer.GetServicePort("database", 5432)};Database=evently;Username=postgres;Password=postgres";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        Environment.SetEnvironmentVariable("ConnectionStrings:Database", $"Host={_composeContainer.GetServiceHost("database", 5432)};Port={_composeContainer.GetServicePort("database", 5432)};Database=evently;Username=postgres;Password=postgres");
+        Environment.SetEnvironmentVariable("ConnectionStrings:Database", DatabaseConnectionString);
+        Environment.SetEnvironmentVariable("ConnectionStrings:Mongo", $"mongodb://{_composeContainer.GetServiceHost("document-db", 27017)}:{_composeContainer.GetServicePort("document-db", 27017)}");
         Environment.SetEnvironmentVariable("ConnectionStrings:Cache", $"{_composeContainer.GetServiceHost("cache", 6379)}:{_composeContainer.GetServicePort("cache", 6379)}");
         Environment.SetEnvironmentVariable("ConnectionStrings:Queue", $"amqp://guest:guest@{_composeContainer.GetServiceHost("queue", 5672)}:{_composeContainer.GetServicePort("queue", 5672)}/");
+    }
+
+    // Empties every table of the attendance schema except the migrations history, and every collection of the attendance
+    // MongoDB database (the read models), so a test can start from a known state.
+    // Safe only because the tests of this project run one at a time: they all share IntegrationTestCollection
+    public async Task ResetDatabaseAsync()
+    {
+        // Respawn reads the tables from the database: they exist once the host has started and applied the migrations
+        _ = Services;
+
+        await using var connection = new NpgsqlConnection(DatabaseConnectionString);
+        await connection.OpenAsync();
+
+        _respawner ??= await Respawner.CreateAsync(connection, new RespawnerOptions
+        {
+            DbAdapter = DbAdapter.Postgres,
+            SchemasToInclude = ["attendance"],
+            TablesToIgnore = ["__EFMigrationsHistory"]
+        });
+
+        await _respawner.ResetAsync(connection);
+
+        // Emptied, not dropped: the collections, and any index on them, survive the reset
+        IMongoDatabase documentDb = Services.GetRequiredService<IMongoClient>().GetDatabase("attendance");
+
+        foreach (string collectionName in await (await documentDb.ListCollectionNamesAsync()).ToListAsync())
+        {
+            await documentDb.GetCollection<BsonDocument>(collectionName).DeleteManyAsync(FilterDefinition<BsonDocument>.Empty);
+        }
     }
 
     public async Task InitializeAsync()

@@ -23,6 +23,16 @@ services:
       timeout: 5s
       retries: 60
 
+  document-db:
+    image: mongo:9.0
+    # No root user: without one the image skips its init phase (a temporary mongod on localhost, then a restart),
+    # so the healthcheck cannot pass before the real server is up
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
   queue:
     image: rabbitmq:4-management-alpine
     # The image runs as root and only drops to rabbitmq for the server. The healthcheck runs as the container user, so as root it can create
