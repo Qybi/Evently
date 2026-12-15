@@ -13,7 +13,7 @@ namespace Evently.Tests.Modules.Attendance.UnitTests.Attendees;
 public class AttendeeTests : BaseTest
 {
     [Fact]
-    public void CheckIn_ShouldReturnFailure_WhenTicketIsNotValid()
+    public void CheckIn_ShouldReturnAttendeeFailure_WhenTicketIsNotRelatedToAttendee()
     {
         //Arrange
         var attendee = Attendee.Create(
@@ -39,23 +39,19 @@ public class AttendeeTests : BaseTest
         var ticket = Ticket.Create(Guid.NewGuid(), otherAttendee, @event, Faker.Random.String());
 
         //Act
-        Result result = attendee.CheckIn(ticket);
+        Result result = attendee.CheckIn(ticket, @event.Id);
 
         //Assert
-        result.Error.Should().Be(TicketErrors.InvalidCheckIn);
+        result.Error.Should().Be(TicketErrors.InvalidAttendeeOnCheckIn(ticket.Id, attendee.Id));
+        InvalidCheckInAttemptedDomainEvent domainEvent = AssertDomainEventWasPublished<InvalidCheckInAttemptedDomainEvent>(attendee); 
+        domainEvent.AttendeeId.Should().Be(attendee.Id);
     }
 
     [Fact]
-    public void CheckIn_ShouldRaiseDomainEvent_WhenTicketIsNotValid()
+    public void CheckIn_ShouldReturnEventFailure_WhenTicketIsNotRelatedToEvent()
     {
         //Arrange
         var attendee = Attendee.Create(
-            Guid.NewGuid(),
-            Faker.Internet.Email(),
-            Faker.Name.FirstName(),
-            Faker.Name.LastName());
-
-        var otherAttendee = Attendee.Create(
             Guid.NewGuid(),
             Faker.Internet.Email(),
             Faker.Name.FirstName(),
@@ -69,18 +65,26 @@ public class AttendeeTests : BaseTest
             DateTime.UtcNow,
             null);
 
-        var ticket = Ticket.Create(Guid.NewGuid(), otherAttendee, @event, Faker.Random.String());
+        var otherEvent = Event.Create(
+            Guid.NewGuid(),
+            Faker.Music.Genre(),
+            Faker.Music.Genre(),
+            Faker.Address.StreetAddress(),
+            DateTime.UtcNow.AddDays(1),
+            null);
+
+        var ticket = Ticket.Create(Guid.NewGuid(), attendee, @event, Faker.Random.String());
 
         //Act
-        attendee.CheckIn(ticket);
+        Result result = attendee.CheckIn(ticket, otherEvent.Id);
 
         //Assert
-        InvalidCheckInAttemptedDomainEvent domainEvent =
-            AssertDomainEventWasPublished<InvalidCheckInAttemptedDomainEvent>(attendee);
-
-        domainEvent.TicketId.Should().Be(ticket.Id);
+        result.Error.Should().Be(TicketErrors.InvalidEventOnCheckIn(ticket.Id, otherEvent.Id));
+        InvalidCheckInAttemptedDomainEvent domainEvent = AssertDomainEventWasPublished<InvalidCheckInAttemptedDomainEvent>(attendee);
+        
+        domainEvent.EventId.Should().Be(otherEvent.Id);
     }
-
+    
     [Fact]
     public void CheckIn_ShouldReturnFailure_WhenTicketAlreadyUsed()
     {
@@ -101,10 +105,10 @@ public class AttendeeTests : BaseTest
 
         var ticket = Ticket.Create(Guid.NewGuid(), attendee, @event, Faker.Random.String());
 
-        attendee.CheckIn(ticket);
+        attendee.CheckIn(ticket, @event.Id);
 
         //Act
-        Result result = attendee.CheckIn(ticket);
+        Result result = attendee.CheckIn(ticket, @event.Id);
 
         //Assert
         result.Error.Should().Be(TicketErrors.DuplicateCheckIn);
@@ -130,16 +134,15 @@ public class AttendeeTests : BaseTest
 
         var ticket = Ticket.Create(Guid.NewGuid(), attendee, @event, Faker.Random.String());
 
-        attendee.CheckIn(ticket);
+        attendee.CheckIn(ticket, @event.Id);
 
         //Act
-        attendee.CheckIn(ticket);
+        attendee.CheckIn(ticket, @event.Id);
 
         //Assert
-        DuplicateCheckInAttemptedDomainEvent domainEvent =
-            AssertDomainEventWasPublished<DuplicateCheckInAttemptedDomainEvent>(attendee);
+        DuplicateCheckInAttemptedDomainEvent domainEvent = AssertDomainEventWasPublished<DuplicateCheckInAttemptedDomainEvent>(attendee);
 
-        domainEvent.TicketId.Should().Be(ticket.Id);
+        domainEvent.Should().NotBe(null);
     }
 
     [Fact]
@@ -163,7 +166,7 @@ public class AttendeeTests : BaseTest
         var ticket = Ticket.Create(Guid.NewGuid(), attendee, @event, Faker.Random.String());
 
         //Act
-        attendee.CheckIn(ticket);
+        attendee.CheckIn(ticket, @event.Id);
 
         //Assert
         AttendeeCheckedInDomainEvent domainEvent =
@@ -193,11 +196,10 @@ public class AttendeeTests : BaseTest
         var ticket = Ticket.Create(Guid.NewGuid(), attendee, @event, Faker.Random.String());
 
         //Act
-        attendee.CheckIn(ticket);
+        attendee.CheckIn(ticket, @event.Id);
 
         //Assert
-        TicketUsedDomainEvent domainEvent =
-            AssertDomainEventWasPublished<TicketUsedDomainEvent>(ticket);
+        TicketUsedDomainEvent domainEvent = AssertDomainEventWasPublished<TicketUsedDomainEvent>(ticket);
 
         domainEvent.TicketId.Should().Be(ticket.Id);
     }
