@@ -131,6 +131,7 @@ public static class TicketingModule
 
     private static void AddIntegrationEventHandlers(this IServiceCollection services)
     {
+        // get all integration event handlers that implement the IIntegration event handlers in the presentation assembly
         Type[] integrationEventHandlers = Presentation.AssemblyReference.Assembly
             .GetTypes()
             .Where(t => t.IsAssignableTo(typeof(IIntegrationEventHandler)))
@@ -138,17 +139,24 @@ public static class TicketingModule
 
         foreach (Type integrationEventHandler in integrationEventHandlers)
         {
+            // try register the concrete integration event handler as scoped
             services.TryAddScoped(integrationEventHandler);
-
+            
             Type integrationEvent = integrationEventHandler
+                // get all interfaces which the integrationEventHandler implements ([IIntegrationEventHandler<T>, IntegrationEventHandler])
                 .GetInterfaces()
+                // get the generic interface -> IIntegrationEventHandler<T>
                 .Single(i => i.IsGenericType)
+                // get all generic arguments
                 .GetGenericArguments()
+                // get the first (exactly one) one which is the concrete TIntegrationEvent
                 .Single();
 
-            Type closedIdempotentHandler =
-                typeof(IdempotentIntegrationEventHandler<>).MakeGenericType(integrationEvent);
+            // The whole target was to build the type of IdempotentIntegrationEventHandler<concreteTypeIntegrationEvent>.
+            // it is done this way since we know only at runtime the concretes types in the loop occurrence
+            Type closedIdempotentHandler = typeof(IdempotentIntegrationEventHandler<>).MakeGenericType(integrationEvent);
 
+            // decorate the previously registered integrationEventHandler with the new logic that overrides it
             services.Decorate(integrationEventHandler, closedIdempotentHandler);
         }
     }
