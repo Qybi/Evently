@@ -2,6 +2,8 @@
 using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Npgsql;
+using Respawn;
 
 namespace Evently.Tests.Modules.Ticketing.IntegrationTests.Abstractions;
 
@@ -24,11 +26,36 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 
     private FileStream? _stackLock;
 
+    private Respawner? _respawner;
+
+    private string DatabaseConnectionString =>
+        $"Host={_composeContainer.GetServiceHost("database", 5432)};Port={_composeContainer.GetServicePort("database", 5432)};Database=evently;Username=postgres;Password=postgres";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        Environment.SetEnvironmentVariable("ConnectionStrings:Database", $"Host={_composeContainer.GetServiceHost("database", 5432)};Port={_composeContainer.GetServicePort("database", 5432)};Database=evently;Username=postgres;Password=postgres");
+        Environment.SetEnvironmentVariable("ConnectionStrings:Database", DatabaseConnectionString);
         Environment.SetEnvironmentVariable("ConnectionStrings:Cache", $"{_composeContainer.GetServiceHost("cache", 6379)}:{_composeContainer.GetServicePort("cache", 6379)}");
         Environment.SetEnvironmentVariable("ConnectionStrings:Queue", $"amqp://guest:guest@{_composeContainer.GetServiceHost("queue", 5672)}:{_composeContainer.GetServicePort("queue", 5672)}/");
+    }
+
+    // Empties every table of the ticketing schema except the migrations history, so a test can start from a known state.
+    // Safe only because the tests of this project run one at a time: they all share IntegrationTestCollection
+    public async Task ResetDatabaseAsync()
+    {
+        // Respawn reads the tables from the database: they exist once the host has started and applied the migrations
+        _ = Services;
+
+        await using var connection = new NpgsqlConnection(DatabaseConnectionString);
+        await connection.OpenAsync();
+
+        _respawner ??= await Respawner.CreateAsync(connection, new RespawnerOptions
+        {
+            DbAdapter = DbAdapter.Postgres,
+            SchemasToInclude = ["ticketing"],
+            TablesToIgnore = ["__EFMigrationsHistory"]
+        });
+
+        await _respawner.ResetAsync(connection);
     }
 
     public async Task InitializeAsync()

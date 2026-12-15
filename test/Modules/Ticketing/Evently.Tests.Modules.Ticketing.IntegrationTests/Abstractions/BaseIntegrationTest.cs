@@ -2,7 +2,6 @@
 using Evently.Modules.Ticketing.Infrastructure.Database;
 using Evently.Shared.Application.Messaging;
 using Evently.Shared.Domain;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Evently.Tests.Modules.Ticketing.IntegrationTests.Abstractions;
@@ -11,11 +10,13 @@ namespace Evently.Tests.Modules.Ticketing.IntegrationTests.Abstractions;
 public abstract partial class BaseIntegrationTest : IDisposable
 {
     protected static readonly Faker Faker = new();
+    private readonly IntegrationTestWebAppFactory _factory;
     private readonly IServiceScope _scope;
     protected readonly TicketingDbContext DbContext;
 
     protected BaseIntegrationTest(IntegrationTestWebAppFactory factory)
     {
+        _factory = factory;
         _scope = factory.Services.CreateScope();
         DbContext = _scope.ServiceProvider.GetRequiredService<TicketingDbContext>();
     }
@@ -49,20 +50,7 @@ public abstract partial class BaseIntegrationTest : IDisposable
 
     protected async Task CleanDatabaseAsync()
     {
-        await DbContext.Database.ExecuteSqlRawAsync(
-            """
-            DELETE FROM ticketing.inbox_message_consumers;
-            DELETE FROM ticketing.inbox_messages;
-            DELETE FROM ticketing.outbox_message_consumers;
-            DELETE FROM ticketing.outbox_messages;
-            DELETE FROM ticketing.tickets;
-            DELETE FROM ticketing.payments;
-            DELETE FROM ticketing.order_items;
-            DELETE FROM ticketing.orders;
-            DELETE FROM ticketing.ticket_types;
-            DELETE FROM ticketing.events;
-            DELETE FROM ticketing.customers;
-            """);
+        await _factory.ResetDatabaseAsync();
     }
 
     public void Dispose()
