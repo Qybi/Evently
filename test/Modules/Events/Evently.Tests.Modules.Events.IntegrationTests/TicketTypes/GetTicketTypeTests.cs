@@ -9,8 +9,7 @@ namespace Evently.Tests.Modules.Events.IntegrationTests.TicketTypes;
 
 public class GetTicketTypeTests : BaseIntegrationTest
 {
-    public GetTicketTypeTests(IntegrationTestWebAppFactory factory)
-        : base(factory)
+    public GetTicketTypeTests(IntegrationTestWebAppFactory factory) : base(factory)
     {
     }
 

@@ -2,7 +2,6 @@
 using Evently.Modules.Events.Infrastructure.Database;
 using Evently.Shared.Application.Messaging;
 using Evently.Shared.Domain;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Evently.Tests.Modules.Events.IntegrationTests.Abstractions;
@@ -51,16 +50,7 @@ public abstract partial class BaseIntegrationTest : IDisposable
 
     protected async Task CleanDatabaseAsync()
     {
-        await DbContext.Database.ExecuteSqlRawAsync(
-            """
-            DELETE FROM events.inbox_message_consumers;
-            DELETE FROM events.inbox_messages;
-            DELETE FROM events.outbox_message_consumers;
-            DELETE FROM events.outbox_messages;
-            DELETE FROM events.ticket_types;
-            DELETE FROM events.events;
-            DELETE FROM events.categories;
-            """);
+        await Factory.ResetDatabaseAsync();
     }
 
     public void Dispose()
