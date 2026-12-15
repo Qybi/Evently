@@ -7,9 +7,7 @@ namespace Evently.Modules.Ticketing.Infrastructure.Inbox;
 
 internal sealed class IdempotentIntegrationEventHandler<TIntegrationEvent>(
     IIntegrationEventHandler<TIntegrationEvent> decorated,
-    TicketingDbContext ticketingDbContext)
-    : IntegrationEventHandler<TIntegrationEvent>
-    where TIntegrationEvent : IIntegrationEvent
+    TicketingDbContext ticketingDbContext) : IntegrationEventHandler<TIntegrationEvent> where TIntegrationEvent : IIntegrationEvent
 {
     public override async Task Handle(
         TIntegrationEvent integrationEvent,

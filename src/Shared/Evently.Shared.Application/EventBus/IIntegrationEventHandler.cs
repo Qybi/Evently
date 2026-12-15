@@ -1,7 +1,6 @@
 ﻿namespace Evently.Shared.Application.EventBus;
 
-public interface IIntegrationEventHandler<in TIntegrationEvent> : IIntegrationEventHandler
-    where TIntegrationEvent : IIntegrationEvent
+public interface IIntegrationEventHandler<in TIntegrationEvent> : IIntegrationEventHandler where TIntegrationEvent : IIntegrationEvent
 {
     Task Handle(TIntegrationEvent integrationEvent, CancellationToken cancellationToken = default);
 }

@@ -2,8 +2,7 @@
 
 namespace Evently.Modules.Attendance.Domain.Attendees.DomainEvents;
 
-public sealed class InvalidCheckInAttemptedDomainEvent(Guid attendeeId, Guid eventId, Guid ticketId, string ticketCode)
-    : DomainEvent
+public sealed class InvalidCheckInAttemptedDomainEvent(Guid attendeeId, Guid eventId, Guid ticketId, string ticketCode) : DomainEvent
 {
     public Guid AttendeeId { get; init; } = attendeeId;
 
