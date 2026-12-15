@@ -40,6 +40,24 @@ public abstract partial class BaseIntegrationTest
 
         return ticketId;
     }
+    
+    protected async Task<string> CreateTicketAsync(
+        Guid ticketId,
+        Guid attendeeId,
+        Guid eventId,
+        string ticketCode)
+    {
+        Result result = await SendCommand(
+            new CreateTicketCommand(
+                ticketId,
+                attendeeId,
+                eventId,
+                ticketCode));
+
+        result.IsSuccess.Should().BeTrue();
+
+        return ticketCode;
+    }
 
     protected async Task<Guid> CreateEventAsync(Guid eventId)
     {
