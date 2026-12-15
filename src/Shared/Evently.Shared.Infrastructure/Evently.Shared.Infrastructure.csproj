@@ -11,6 +11,8 @@
 		<PackageReference Include="AspNetCore.HealthChecks.Redis" />
 		<PackageReference Include="EFCore.NamingConventions" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+		<!-- Pins the version Microsoft.IdentityModel.Tokens pulls in transitively (10.0.2 has GHSA-jhxf-6qff-p2jg) -->
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
 		<PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
 		<PackageReference Include="MongoDB.Driver" />
