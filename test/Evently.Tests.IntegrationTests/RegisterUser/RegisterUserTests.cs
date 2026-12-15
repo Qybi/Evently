@@ -6,6 +6,7 @@ using Evently.Modules.Ticketing.Application.Customers.Queries.ViewModels;
 using Evently.Modules.Users.Application.Users.Commands.RegisterUser;
 using Evently.Shared.Domain;
 using Evently.Tests.IntegrationTests.Abstractions;
+using Evently.Tests.Shared;
 
 namespace Evently.Tests.IntegrationTests.RegisterUser;
 

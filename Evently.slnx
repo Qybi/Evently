@@ -7,6 +7,7 @@
     <File Path="Directory.Packages.props" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/Solution Items/Docs/" />
   <Folder Name="/src/" />
   <Folder Name="/src/API/">
     <Project Path="src/API/Evently.Api/Evently.Api.csproj" />
@@ -51,6 +52,7 @@
   <Folder Name="/test/">
     <Project Path="test/Evently.Tests.Architecture/Evently.Tests.Architecture.csproj" />
     <Project Path="test/Evently.Tests.IntegrationTests/Evently.Tests.IntegrationTests.csproj" Id="d85e3144-deb7-4d8c-94d7-cc2da2c881c0" />
+    <Project Path="test/Evently.Tests.Shared/Evently.Tests.Shared.csproj" />
   </Folder>
   <Folder Name="/test/Modules/" />
   <Folder Name="/test/Modules/Attendance/">
