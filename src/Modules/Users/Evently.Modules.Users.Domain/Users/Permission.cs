@@ -37,8 +37,7 @@ public sealed class Permission
         RemoveFromCart,
         GetOrders,
         CreateOrder,
-        GetTickets,
-        CheckInTicket
+        GetTickets
     ];
 
     public Permission(string code)
